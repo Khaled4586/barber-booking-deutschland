@@ -28,7 +28,10 @@ The form uses the public client and existing RLS permissions. If RLS blocks read
 ## Required next engineering steps before production
 - Validate the actual Supabase schema and production environment.
 - Implement server-side validation and an atomic availability/overlap check. The current form creates a pending request only and does not guarantee availability.
-- Build customer and barber authentication, role-based dashboards, booking management, cancellations and rescheduling.
+- Customer authentication and role-based customer access remain future work.
+- Barber login at `/barber/login` and a barber dashboard at `/barber/dashboard` are implemented. A barber can see and update only booking status for the barber record linked to their Supabase Auth user.
+- The `barbers.owner_user_id` column links one Auth user to one barber record. Create/invite the Auth user first, then assign its UUID to the intended barber row using a trusted admin process; never expose a service-role key in the browser.
+- The dashboard supports reviewing requests, confirming, rejecting, and marking confirmed appointments as completed.
 - Define shop ownership and tenant isolation before adding shop administration.
 - Add email/SMS notifications, rate limiting, abuse protection, audit logging, monitoring and backups.
 - Complete and review Impressum and GDPR privacy information; placeholders are not publishable legal documents.
