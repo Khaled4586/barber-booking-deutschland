@@ -124,6 +124,32 @@ begin
 end
 $preflight$;
 
+-- 0A. Add supporting indexes for the six foreign-key columns confirmed
+-- missing from the live catalog audit. Existing leading-column coverage is preserved:
+-- appointments.barber_id is already indexed; bookings.barber_id is covered by its
+-- existing (barber_id, booking_date, booking_time) index.
+create index if not exists appointments_customer_id_idx
+  on public.appointments (customer_id);
+create index if not exists appointments_service_id_idx
+  on public.appointments (service_id);
+create index if not exists bookings_service_id_idx
+  on public.bookings (service_id);
+create index if not exists reviews_barber_id_idx
+  on public.reviews (barber_id);
+create index if not exists reviews_customer_id_idx
+  on public.reviews (customer_id);
+create index if not exists services_barber_id_idx
+  on public.services (barber_id);
+
+-- IMPORTANT integrity boundary:
+-- These additive shop_id columns do not yet prove that an appointment's barber
+-- and service belong to the same shop, or that a service's barber belongs to
+-- services.shop_id. Enforce those cross-table invariants in the separately
+-- reviewed booking-integrity phase, after legacy relationships are mapped.
+-- Do not change the existing dual-table overlap triggers/function in Phase 1.
+-- Leaked-password protection is an Auth dashboard setting, not a SQL migration;
+-- enable and verify it separately before public account registration.
+
 -- 1. Identity profile. This is descriptive profile data, never an admin/authorization role.
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
