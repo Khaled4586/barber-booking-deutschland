@@ -1,0 +1,5 @@
+export const metadata = { title: "Impressum | Barber Booking Deutschland" };
+
+export default function ImpressumPage() {
+  return <main className="legal-page"><a className="back-link" href="/">← Startseite</a><p className="eyebrow">RECHTLICHE INFORMATIONEN</p><h1>Impressum</h1><p>Diese Seite muss vor dem öffentlichen Betrieb mit den vollständigen und rechtlich geprüften Angaben des verantwortlichen Betreibers ergänzt werden.</p><h2>Angaben gemäß § 5 DDG</h2><p>[Vollständiger Name / Firmenname]<br />[Straße und Hausnummer]<br />[PLZ und Ort, Deutschland]</p><h2>Kontakt</h2><p>E-Mail: [Kontakt-E-Mail]<br />Telefon: [Telefonnummer]</p><h2>Verantwortlich für den Inhalt</h2><p>[Name und ladungsfähige Anschrift]</p><p className="legal-warning">Nicht unverändert veröffentlichen: Die Platzhalter müssen vor dem Launch ersetzt und rechtlich geprüft werden.</p></main>;
+}
