@@ -81,7 +81,13 @@ export default function BookingForm() {
     });
     setLoading(false);
     if (error) {
-      setNotice("Die Anfrage konnte nicht gespeichert werden. Bitte versuche es später erneut.");
+      if (error.code === "23P01" || error.message.toLowerCase().includes("overlap")) {
+        setNotice("Diese Uhrzeit überschneidet sich mit einem anderen Termin. Bitte wähle eine andere Uhrzeit.");
+      } else if (error.code === "23514") {
+        setNotice("Der Barber oder Service ist nicht verfügbar. Bitte lade die Seite neu und wähle erneut.");
+      } else {
+        setNotice("Die Anfrage konnte nicht gespeichert werden. Bitte versuche es später erneut.");
+      }
       return;
     }
     setNotice("Deine Terminanfrage wurde gesendet. Sie ist noch nicht bestätigt; warte bitte auf die Rückmeldung des Shops.");
