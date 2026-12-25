@@ -24,6 +24,19 @@ create index if not exists shops_owner_user_id_idx
 create index if not exists barbers_shop_id_idx
   on public.barbers (shop_id);
 
+-- Allow an authenticated shop owner to read only their own shop row.
+-- This is also required by the shop_subscriptions owner-read policy below,
+-- which checks ownership through a SELECT on public.shops.
+alter table public.shops enable row level security;
+
+drop policy if exists "Shop owners can view their own shop"
+  on public.shops;
+create policy "Shop owners can view their own shop"
+  on public.shops
+  for select
+  to authenticated
+  using (owner_user_id = (select auth.uid()));
+
 create table if not exists public.subscription_plans (
   id text primary key,
   name text not null,
