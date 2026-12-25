@@ -29,6 +29,15 @@ begin
     raise exception 'Preflight failed: one or more required tables are missing.';
   end if;
 
+  -- This is a one-time foundation migration. Stop rather than silently reusing
+  -- pre-existing objects whose structure and ownership have not been reviewed.
+  if to_regclass('public.profiles') is not null
+     or to_regclass('public.shop_members') is not null
+     or to_regclass('public.shop_opening_hours') is not null
+     or to_regclass('public.barber_availability') is not null then
+    raise exception 'Preflight failed: one or more Phase 1 tables already exist; inspect them before proceeding.';
+  end if;
+
   select string_agg(required.column_name, ', ')
     into v_missing
   from (values
@@ -51,20 +60,66 @@ begin
     raise exception 'Preflight failed: required columns missing: %', v_missing;
   end if;
 
-  if (select data_type from information_schema.columns
-      where table_schema='public' and table_name='shops' and column_name='id') <> 'uuid'
-     or (select data_type from information_schema.columns
-      where table_schema='public' and table_name='barbers' and column_name='id') <> 'uuid'
-     or (select data_type from information_schema.columns
-      where table_schema='public' and table_name='services' and column_name='id') <> 'uuid'
-     or (select data_type from information_schema.columns
-      where table_schema='public' and table_name='customers' and column_name='id') <> 'uuid'
-     or (select data_type from information_schema.columns
-      where table_schema='public' and table_name='appointments' and column_name='id') <> 'uuid'
-     or (select data_type from information_schema.columns
-      where table_schema='public' and table_name='appointments' and column_name='appointment_time') <> 'timestamp with time zone'
-  then
-    raise exception 'Preflight failed: one or more key column types differ from the reviewed schema.';
+  -- Validate the exact source-column types used by the new foreign keys,
+  -- checks and timestamp calculations. Any drift aborts the transaction.
+  if exists (
+    select 1
+    from (values
+      ('shops','id','uuid'),
+      ('shops','name','text'),
+      ('shops','address','text'),
+      ('shops','city','text'),
+      ('barbers','id','uuid'),
+      ('barbers','is_active','boolean'),
+      ('services','id','uuid'),
+      ('services','barber_id','uuid'),
+      ('services','price','numeric'),
+      ('services','duration_minutes','integer'),
+      ('customers','id','uuid'),
+      ('appointments','id','uuid'),
+      ('appointments','customer_id','uuid'),
+      ('appointments','barber_id','uuid'),
+      ('appointments','service_id','uuid'),
+      ('appointments','appointment_time','timestamp with time zone')
+    ) as expected(table_name, column_name, data_type)
+    left join information_schema.columns actual
+      on actual.table_schema = 'public'
+     and actual.table_name = expected.table_name
+     and actual.column_name = expected.column_name
+    where actual.data_type is distinct from expected.data_type
+  ) then
+    raise exception 'Preflight failed: one or more required source-column types differ from the reviewed schema.';
+  end if;
+
+  -- If a target column was added manually or by a partial earlier attempt,
+  -- require its type to match exactly before ADD COLUMN IF NOT EXISTS can skip it.
+  if exists (
+    select 1
+    from (values
+      ('shops','state_code','text'),
+      ('shops','postal_code','text'),
+      ('shops','email','text'),
+      ('shops','description','text'),
+      ('shops','approval_status','text'),
+      ('shops','is_active','boolean'),
+      ('shops','updated_at','timestamp with time zone'),
+      ('barbers','shop_id','uuid'),
+      ('services','shop_id','uuid'),
+      ('services','is_active','boolean'),
+      ('customers','user_id','uuid'),
+      ('appointments','shop_id','uuid'),
+      ('appointments','ends_at','timestamp with time zone'),
+      ('appointments','service_name_snapshot','text'),
+      ('appointments','service_price_snapshot','numeric'),
+      ('appointments','service_duration_minutes_snapshot','integer')
+    ) as expected(table_name, column_name, data_type)
+    join information_schema.columns actual
+      on actual.table_schema = 'public'
+     and actual.table_name = expected.table_name
+     and actual.column_name = expected.column_name
+    where actual.data_type is distinct from expected.data_type
+  ) then
+    raise exception 'Preflight failed: an existing Phase 1 target column has an unexpected type.';
   end if;
 end
 $preflight$;
