@@ -30,7 +30,7 @@ export default function HomePage() {
           <a href="#how-it-works">So funktioniert&apos;s</a>
           <a href="#for-barbers">Für Barbiere</a>
         </nav>
-        <a className="header-cta" href="#find-barber">Barber finden <span>↗</span></a>
+        <a className="header-cta" href="/book">Barber finden <span>↗</span></a>
       </header>
 
       <section className="hero">
@@ -42,7 +42,7 @@ export default function HomePage() {
             deinen Wunschtermin online an.
           </p>
           <div className="hero-actions">
-            <a className="button button-gold" href="#find-barber">Barber entdecken <span>→</span></a>
+            <a className="button button-gold" href="/book">Barber entdecken <span>→</span></a>
             <a className="button button-outline" href="#how-it-works">So funktioniert&apos;s</a>
           </div>
           <div className="hero-note">
