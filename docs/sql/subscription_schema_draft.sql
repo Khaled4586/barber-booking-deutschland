@@ -100,10 +100,10 @@ create policy "Platform admins can view all barber subscriptions"
 
 -- Explicitly keep all client-side writes disabled. Trusted server-side code
 -- (using the service role only on the server) manages trials and billing state.
-revoke all on table public.subscription_plans from anon, authenticated;
+revoke all on table public.subscription_plans from public, anon, authenticated;
 grant select on table public.subscription_plans to anon, authenticated;
 
-revoke all on table public.barber_subscriptions from anon, authenticated;
+revoke all on table public.barber_subscriptions from public, anon, authenticated;
 grant select on table public.barber_subscriptions to authenticated;
 
 grant all on table public.subscription_plans to service_role;
