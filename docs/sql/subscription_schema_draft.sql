@@ -135,7 +135,7 @@ create policy "Platform admins can view all shop subscriptions"
   on public.shop_subscriptions
   for select
   to authenticated
-  using ((select public.is_platform_admin()));
+  using ((select private.is_platform_admin()));
 
 
 -- Payment lifecycle metadata. These fields are maintained only by trusted server code.
