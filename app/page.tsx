@@ -104,7 +104,7 @@ export default function HomePage() {
       <footer className="site-footer">
         <Link className="brand" href="/"><span className="brand-mark">B</span><span>BARBER <strong>BOOKING</strong></span></Link>
         <span>© {new Date().getFullYear()} Barber Booking Deutschland</span>
-        <span>Mit Stil entwickelt.</span>
+        <span><a href="/legal/impressum">Impressum</a> · <a href="/legal/datenschutz">Datenschutz</a></span>
       </footer>
     </main>
   );
