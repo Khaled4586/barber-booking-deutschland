@@ -87,11 +87,11 @@ export default function HomePage() {
 
       <section className="find-section" id="find-barber">
         <div>
-          <p className="eyebrow">BALD GEHT&apos;S LOS</p>
-          <h2>Dein neuer Lieblingsbarber<br /><em>ist nur einen Klick entfernt.</em></h2>
-          <p>Die Buchungsfunktionen werden gerade vorbereitet. Schon bald kannst du hier Shops, Services und freie Termine entdecken.</p>
+          <p className="eyebrow">JETZT TERMIN ANFRAGEN</p>
+          <h2>Finde deinen Barbershop<br /><em>und frage deinen Termin an.</em></h2>
+          <p>Wähle einen Barbershop, vergleiche Services und sende deine Terminanfrage online. Der Shop bestätigt deinen Termin anschließend.</p>
         </div>
-        <a className="button button-gold" href="#for-barbers">Mehr erfahren <span>→</span></a>
+        <a className="button button-gold" href="/book">Barber finden <span>→</span></a>
       </section>
 
       <section className="section barber-section" id="for-barbers">
