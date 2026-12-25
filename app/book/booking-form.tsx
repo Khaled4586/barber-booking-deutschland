@@ -6,10 +6,21 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 type Barber = { id: string; name: string; shop_name: string; city: string };
 type Service = { id: string; barber_id: string | null; name: string; price: number; duration_minutes: number };
 
-const today = () => {
-  const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const berlinDateTime = () => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Berlin",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find(item => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
 };
+
+const berlinToday = () => berlinDateTime().slice(0, 10);
 
 export default function BookingForm() {
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
@@ -17,7 +28,7 @@ export default function BookingForm() {
   const [services, setServices] = useState<Service[]>([]);
   const [barberId, setBarberId] = useState("");
   const [serviceId, setServiceId] = useState("");
-  const [date, setDate] = useState(today());
+  const [date, setDate] = useState(berlinToday());
   const [time, setTime] = useState("10:00");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -54,7 +65,7 @@ export default function BookingForm() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice("");
-    if (!supabase || !barberId || !serviceId || date < today()) {
+    if (!supabase || !barberId || !serviceId || `${date}T${time}` <= berlinDateTime()) {
       setNotice("Bitte prüfe Barber, Service und Wunschdatum.");
       return;
     }
@@ -96,7 +107,7 @@ export default function BookingForm() {
       </label>
       {selectedService && <p className="selected-service">{selectedService.name} · {Number(selectedService.price).toFixed(2)} € · {selectedService.duration_minutes} Minuten</p>}
       <div className="form-row">
-        <label>Wunschdatum<input type="date" required min={today()} value={date} onChange={e => setDate(e.target.value)} /></label>
+        <label>Wunschdatum<input type="date" required min={berlinToday()} value={date} onChange={e => setDate(e.target.value)} /></label>
         <label>Wunschzeit<input type="time" required value={time} onChange={e => setTime(e.target.value)} /></label>
       </div>
       <label>Dein Name<input required minLength={2} maxLength={100} autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="Vor- und Nachname" /></label>
