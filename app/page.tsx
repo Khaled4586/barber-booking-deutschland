@@ -98,6 +98,8 @@ export default function HomePage() {
         <p className="eyebrow">FÜR BARBIERE & BARBERSHOPS</p>
         <h2>Mehr Überblick.<br /><em>Weniger Aufwand.</em></h2>
         <p>Verwalte deine Services und Preise und behalte Terminanfragen an einem Ort im Blick.</p>
+        <a className="text-link" href="/barber/login">Zum Barber Login <span>↗</span></a>
+        <span className="text-link" aria-hidden="true"> · </span>
         <a className="text-link" href="mailto:kontakt@barber-booking.de">Interesse? Schreib uns <span>↗</span></a>
       </section>
 
