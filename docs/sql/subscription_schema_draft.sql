@@ -124,6 +124,55 @@ create policy "Platform admins can view all shop subscriptions"
   to authenticated
   using ((select public.is_platform_admin()));
 
+
+-- Payment lifecycle metadata. These fields are maintained only by trusted server code.
+alter table public.shop_subscriptions
+  add column if not exists last_payment_at timestamptz,
+  add column if not exists grace_period_ends_at timestamptz,
+  add column if not exists cancelled_at timestamptz;
+
+-- Private webhook inbox: records provider event IDs for idempotent processing.
+-- Do not store full webhook payloads, card data, or provider secrets here.
+create table if not exists private.shop_billing_events (
+  id uuid primary key default gen_random_uuid(),
+  payment_provider text not null,
+  provider_event_id text not null,
+  event_type text not null,
+  shop_subscription_id uuid
+    references public.shop_subscriptions(id) on delete restrict,
+  provider_created_at timestamptz,
+  received_at timestamptz not null default now(),
+  processed_at timestamptz,
+  processing_status text not null default 'received'
+    check (processing_status in ('received', 'processed', 'ignored', 'failed')),
+  attempt_count integer not null default 0 check (attempt_count >= 0),
+  payload_sha256 text,
+  last_error_code text,
+  constraint shop_billing_events_provider_event_uidx
+    unique (payment_provider, provider_event_id)
+);
+
+create index if not exists shop_billing_events_pending_idx
+  on private.shop_billing_events (received_at)
+  where processing_status in ('received', 'failed');
+
+create index if not exists shop_billing_events_subscription_idx
+  on private.shop_billing_events (shop_subscription_id)
+  where shop_subscription_id is not null;
+
+alter table private.shop_billing_events enable row level security;
+revoke all on table private.shop_billing_events from public, anon, authenticated;
+grant all on table private.shop_billing_events to service_role;
+
+comment on table private.shop_billing_events is
+  'Private idempotency inbox for verified billing-provider webhooks. Never stores raw payment payloads; service-side processing only.';
+comment on column private.shop_billing_events.provider_event_id is
+  'Provider-issued immutable event ID; unique with payment_provider to prevent duplicate processing.';
+comment on column private.shop_billing_events.payload_sha256 is
+  'Optional SHA-256 digest of the verified raw webhook body for diagnostics; not the payload itself.';
+comment on column public.shop_subscriptions.grace_period_ends_at is
+  'Optional server-managed payment grace deadline; grace duration must be explicitly configured before launch.';
+
 -- Explicitly keep all client-side writes disabled.
 revoke all on table public.subscription_plans from public, anon, authenticated;
 grant select on table public.subscription_plans to anon, authenticated;
