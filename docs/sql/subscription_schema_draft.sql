@@ -100,6 +100,7 @@ create policy "Platform admins can view all barber subscriptions"
 
 -- Explicitly keep all client-side writes disabled. Trusted server-side code
 -- (using the service role only on the server) manages trials and billing state.
+-- Server-side update operations must set updated_at = now(); no client can write it.
 revoke all on table public.subscription_plans from public, anon, authenticated;
 grant select on table public.subscription_plans to anon, authenticated;
 
