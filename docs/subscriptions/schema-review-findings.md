@@ -12,32 +12,19 @@ However, the current SQL should **not** be applied yet. The owner-read policy ha
 
 ## Findings
 
-### Blocker 1 — shop-owner subscription SELECT may be denied by RLS
+### Finding 1 — shop-owner SELECT policy added to the draft; tests still required
 
-The policy `Shop owners can view their shop subscription` checks ownership with a subquery against `public.shops`:
+The live `public.shops` policy set had only `Platform admins manage shops`. The subscription owner-read policy checks ownership through a SELECT on `public.shops`, so the original draft could not reliably expose the owner's subscription.
 
-```sql
-exists (
-  select 1
-  from public.shops s
-  where s.id = shop_subscriptions.shop_id
-    and s.owner_user_id = (select auth.uid())
-)
-```
+**Draft correction now included:** the SQL draft adds a narrowly scoped `SELECT` policy on `public.shops` where `owner_user_id = (select auth.uid())`. This lets an authenticated owner read only their own shop row, which in turn allows the subscription ownership subquery to evaluate correctly.
 
-The previously inspected live policy set for `public.shops` contained only `Platform admins manage shops`; no shop-owner SELECT policy was present. RLS on `shops` also applies to this subquery. Consequently, an ordinary shop owner may not see the matching shop row, causing the subscription policy to evaluate false.
-
-**Required resolution:** choose and test one safe design before applying:
-- Add a narrowly scoped `shops` SELECT policy allowing an authenticated owner to select only their own shop, after reviewing the existing policy set; or
-- Use a carefully designed, schema-qualified `SECURITY DEFINER` ownership-check helper with a fixed safe `search_path`, minimal grants, and tests against RLS bypass/escalation.
-
-Do not solve this by granting broad shop-table access or exposing private billing data.
+This correction is still untested. Verify with a real authenticated shop owner, a different authenticated user, and `anon` in an isolated database before approval. Do not grant broad shop-table access or expose private billing data.
 
 ### Blocker 2 — private schema and service-role access must be verified
 
-The SQL creates `private.shop_billing_events` and grants table privileges to `service_role`, but does not explicitly grant `USAGE` on schema `private`. The existing project was previously observed to contain a `private` schema, but its current schema privileges and API exposure have not been rechecked.
+The live project currently reports `service_role` does **not** have `USAGE` on schema `private`, while `authenticated` does. The billing event table does not exist in production yet. A table-level grant alone would therefore be insufficient for the service role to use the new table.
 
-**Required resolution:** inspect `has_schema_privilege('service_role', 'private', 'USAGE')`, table privileges, schema ownership, and Supabase exposed-schema configuration in the target project. Add only the minimum required schema grant if needed. Confirm `anon` and `authenticated` cannot access the schema/table through SQL or PostgREST.
+**Draft correction now included:** grant `USAGE` on schema `private` to `service_role` before granting it table privileges. The draft still needs verification of schema ownership and Supabase exposed-schema configuration. Confirm `anon` and `authenticated` cannot access the billing table through SQL or PostgREST; do not remove existing authenticated schema usage without auditing current private functions first.
 
 ### Blocker 3 — lifecycle invariants are partly application-enforced
 
@@ -76,9 +63,9 @@ The new `shops.owner_user_id` and `barbers.shop_id` columns are nullable for mig
 ## Required verification before approval
 
 1. Re-read the live `shops` RLS policies and schema/table grants.
-2. Test owner subscription visibility using a real authenticated non-admin test user.
+2. Test the new owner-only `shops` SELECT policy and subscription visibility using a real authenticated non-admin test user.
 3. Test that a different authenticated user and `anon` cannot read the subscription or billing event inbox.
-4. Verify `private` schema usage and API exposure.
+4. Verify the new `private` schema usage grant and API exposure.
 5. Run the migration in an isolated disposable database matching the current schema, not production.
 6. Test concurrent trial creation, duplicate/concurrent webhook delivery, out-of-order events, cancellation boundaries, and repeated expiry-worker runs.
 7. Re-run Supabase security/performance advisors and review all resulting changes.
