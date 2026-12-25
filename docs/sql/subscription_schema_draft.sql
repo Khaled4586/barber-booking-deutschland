@@ -174,6 +174,8 @@ create index if not exists shop_billing_events_subscription_idx
   where shop_subscription_id is not null;
 
 alter table private.shop_billing_events enable row level security;
+-- The trusted service role needs schema USAGE as well as table privileges.
+grant usage on schema private to service_role;
 revoke all on table private.shop_billing_events from public, anon, authenticated;
 grant all on table private.shop_billing_events to service_role;
 
