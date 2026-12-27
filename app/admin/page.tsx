@@ -32,7 +32,7 @@ export default function AdminDashboardPage() {
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
   const router = useRouter();
   const [barbers, setBarbers] = useState<Barber[]>([]);
-  const [bookings, setBookings] = useState<Appointment[]>([]);
+  const [bookings, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
 
@@ -73,7 +73,7 @@ export default function AdminDashboardPage() {
         setNotice("Die Verwaltungsdaten konnten nicht vollständig geladen werden. Bitte aktualisiere die Seite.");
       } else {
         setBarbers((barberResult.data ?? []) as Barber[]);
-        setBookings((bookingResult.data ?? []) as unknown as Appointment[]);
+        setAppointments((bookingResult.data ?? []) as unknown as Appointment[]);
       }
       setLoading(false);
     }
@@ -153,7 +153,7 @@ export default function AdminDashboardPage() {
                         <span>{new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }).format(new Date(booking.appointment_time))} Uhr</span>
                       </div>
                     </div>
-                    <div className="booking-card-footer"><a href={`tel:${booking.customers?.phone ?? ""}`}>{booking.customer_phone}</a></div>
+                    <div className="booking-card-footer"><a href={`tel:${booking.customers?.phone ?? ""}`}>{booking.customers?.phone ?? ""}</a></div>
                   </article>
                 ))}
               </div>
