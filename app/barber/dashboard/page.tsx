@@ -68,7 +68,7 @@ export default function BarberDashboardPage() {
         .maybeSingle();
       if (!active) return;
       if (barberError || !barberData) {
-        setNotice("Dein Konto ist noch keinem Barbershop zugeordnet. Bitte kontaktiere das Plattformteam zur Freischaltung.");
+        setNotice("Dein Konto ist noch keinem Barbershop zugeordnet. Du kannst hier einen neuen Shop-Antrag einreichen.");
         setLoading(false);
         return;
       }
@@ -173,7 +173,7 @@ export default function BarberDashboardPage() {
             )}
           </>
         ) : (
-          <p className="form-notice">{notice || "Kein Barbershop-Konto zugeordnet."}</p>
+          <><p className="form-notice">{notice || "Kein Barbershop-Konto zugeordnet."}</p><p><a className="text-link" href="/barber/register">Barbershop registrieren →</a></p></>
         )}
       </section>
     </main>
