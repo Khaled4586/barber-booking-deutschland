@@ -155,15 +155,16 @@ export default function BookingForm() {
   return (
     <form className="booking-form" onSubmit={submit}>
       {loadError && <p className="form-notice error" role="alert">{loadError}</p>}
+      {!loadError && barbers.length === 0 && <p className="form-notice error" role="status">Aktuell sind noch keine freigegebenen Barbershops verfügbar. Sobald ein Shop registriert und freigegeben wurde, kannst du hier einen Barber auswählen.</p>}
       <label>Barber / Barbershop
         <select required value={barberId} onChange={event => { setBarberId(event.target.value); setServiceId(""); }}>
-          <option value="">Barber auswählen</option>
+          <option value="">{barbers.length === 0 ? "Noch keine Barbershops verfügbar" : "Barber auswählen"}</option>
           {barbers.map(barber => <option key={barber.id} value={barber.id}>{barber.name} · {barber.shop_name} · {barber.city}</option>)}
         </select>
       </label>
       <label>Service
-        <select required value={serviceId} onChange={event => setServiceId(event.target.value)} disabled={!barberId}>
-          <option value="">Service auswählen</option>
+        <select required value={serviceId} onChange={event => setServiceId(event.target.value)} disabled={!barberId || availableServices.length === 0}>
+          <option value="">{!barberId ? "Bitte zuerst Barber auswählen" : availableServices.length === 0 ? "Für diesen Barber noch keine Services" : "Service auswählen"}</option>
           {availableServices.map(service => <option key={service.id} value={service.id}>{service.name} · {Number(service.price).toFixed(2)} € · {service.duration_minutes} Min.</option>)}
         </select>
       </label>
