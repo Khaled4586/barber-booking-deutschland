@@ -12,13 +12,11 @@ type Barber = {
   is_active: boolean;
   owner_user_id: string | null;
 };
-type Booking = {
+type Appointment = {
   id: string;
-  customer_name: string;
-  customer_phone: string;
-  booking_date: string;
-  booking_time: string;
+  appointment_time: string;
   status: "pending" | "confirmed" | "cancelled" | "completed";
+  customers: { name: string; phone: string | null } | null;
   barbers: { name: string; shop_name: string } | null;
   services: { name: string } | null;
 };
@@ -34,7 +32,7 @@ export default function AdminDashboardPage() {
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
   const router = useRouter();
   const [barbers, setBarbers] = useState<Barber[]>([]);
-  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [bookings, setBookings] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
 
@@ -65,10 +63,9 @@ export default function AdminDashboardPage() {
         supabase.from("barbers")
           .select("id,name,shop_name,city,is_active,owner_user_id")
           .order("created_at", { ascending: false }),
-        supabase.from("bookings")
-          .select("id,customer_name,customer_phone,booking_date,booking_time,status,barbers(name,shop_name),services(name)")
-          .order("booking_date", { ascending: false })
-          .order("booking_time", { ascending: false })
+        supabase.from("appointments")
+          .select("id,appointment_time,status,customers(name,phone),barbers(name,shop_name),services(name)")
+          .order("appointment_time", { ascending: false })
           .limit(12)
       ]);
       if (!active) return;
@@ -76,7 +73,7 @@ export default function AdminDashboardPage() {
         setNotice("Die Verwaltungsdaten konnten nicht vollständig geladen werden. Bitte aktualisiere die Seite.");
       } else {
         setBarbers((barberResult.data ?? []) as Barber[]);
-        setBookings((bookingResult.data ?? []) as unknown as Booking[]);
+        setBookings((bookingResult.data ?? []) as unknown as Appointment[]);
       }
       setLoading(false);
     }
@@ -148,15 +145,15 @@ export default function AdminDashboardPage() {
                     <div className="booking-card-main">
                       <div>
                         <span className={`status-pill status-${booking.status}`}>{statusLabel(booking.status)}</span>
-                        <h3>{booking.customer_name}</h3>
+                        <h3>{booking.customers?.name ?? "Kunde"}</h3>
                         <p>{booking.barbers?.shop_name ?? "Barbershop"} · {booking.services?.name ?? "Service"}</p>
                       </div>
                       <div className="booking-date">
-                        <strong>{dateFormatter.format(new Date(`${booking.booking_date}T12:00:00+01:00`))}</strong>
-                        <span>{booking.booking_time.slice(0, 5)} Uhr</span>
+                        <strong>{dateFormatter.format(new Date(`${booking.appointment_time}`))}</strong>
+                        <span>{new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }).format(new Date(booking.appointment_time))} Uhr</span>
                       </div>
                     </div>
-                    <div className="booking-card-footer"><a href={`tel:${booking.customer_phone}`}>{booking.customer_phone}</a></div>
+                    <div className="booking-card-footer"><a href={`tel:${booking.customers?.phone ?? ""}`}>{booking.customer_phone}</a></div>
                   </article>
                 ))}
               </div>
@@ -168,8 +165,8 @@ export default function AdminDashboardPage() {
   );
 }
 
-function statusLabel(status: Booking["status"]) {
-  const labels: Record<Booking["status"], string> = {
+function statusLabel(status: Appointment["status"]) {
+  const labels: Record<Appointment["status"], string> = {
     pending: "Offen",
     confirmed: "Bestätigt",
     cancelled: "Storniert",
