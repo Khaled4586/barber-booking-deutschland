@@ -24,12 +24,12 @@ export default function BarberDashboardPage() {
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
   const router = useRouter();
   const [barber, setBarber] = useState<Barber | null>(null);
-  const [bookings, setBookings] = useState<Appointment[]>([]);
+  const [bookings, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
   const [notice, setNotice] = useState("");
 
-  const loadBookings = useCallback(async (barberId: string) => {
+  const loadAppointments = useCallback(async (barberId: string) => {
     if (!supabase) return;
     const { data, error } = await supabase
        .from("appointments")
@@ -41,7 +41,7 @@ export default function BarberDashboardPage() {
       setNotice("Die Terminanfragen konnten nicht geladen werden. Bitte versuche es erneut.");
       return;
     }
-    setBookings((data ?? []) as unknown as Appointment[]);
+    setAppointments((data ?? []) as unknown as Appointment[]);
     setNotice("");
   }, [supabase]);
 
@@ -73,14 +73,14 @@ export default function BarberDashboardPage() {
         return;
       }
       setBarber(barberData as Barber);
-      await loadBookings(barberData.id);
+      await loadAppointments(barberData.id);
       if (active) setLoading(false);
     }
     void initialise();
     return () => { active = false; };
-  }, [supabase, router, loadBookings]);
+  }, [supabase, router, loadAppointments]);
 
-  async function updateStatus(booking: Booking, status: Appointment["status"]) {
+  async function updateStatus(booking: Appointment, status: Appointment["status"]) {
     if (!supabase || !barber || busyId) return;
     setBusyId(booking.id);
     setNotice("");
@@ -94,7 +94,7 @@ export default function BarberDashboardPage() {
       setNotice("Der Status konnte nicht geändert werden. Bitte aktualisiere die Seite und versuche es erneut.");
       return;
     }
-    await loadBookings(barber.id);
+    await loadAppointments(barber.id);
   }
 
   async function signOut() {
@@ -134,7 +134,7 @@ export default function BarberDashboardPage() {
             {notice && <p className="form-notice error" role="alert">{notice}</p>}
             <div className="dashboard-list-heading">
               <div><p className="eyebrow">TERMINÜBERSICHT</p><h2>Terminanfragen</h2></div>
-              <button className="button button-outline" onClick={() => loadBookings(barber.id)}>Aktualisieren ↻</button>
+              <button className="button button-outline" onClick={() => loadAppointments(barber.id)}>Aktualisieren ↻</button>
             </div>
             {bookings.length === 0 ? (
               <p className="dashboard-empty">Noch keine Terminanfragen vorhanden.</p>
@@ -154,7 +154,7 @@ export default function BarberDashboardPage() {
                       </div>
                     </div>
                     <div className="booking-card-footer">
-                      <a href={`tel:${booking.customers?.phone ?? ""}`}>{booking.customer_phone}</a>
+                      <a href={`tel:${booking.customers?.phone ?? ""}`}>{booking.customers?.phone ?? ""}</a>
                       <div className="booking-actions">
                         {booking.status === "pending" && (
                           <>
