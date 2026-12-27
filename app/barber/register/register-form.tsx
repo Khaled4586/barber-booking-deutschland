@@ -62,11 +62,6 @@ export default function BarberRegisterForm() {
 
   async function createShop(userId: string) {
     if (!supabase) throw new Error("SUPABASE_MISSING");
-    const { error: profileError } = await supabase.from("profiles")
-      .update({ role: "shop_owner", display_name: form.owner_name.trim() })
-      .eq("id", userId);
-    if (profileError) throw new Error("PROFILE_UPDATE");
-
     const { data: shop, error: shopError } = await supabase.from("shops").insert({
       name: form.shop_name.trim(),
       address: form.address.trim() + ", " + form.country.trim(),
@@ -139,13 +134,11 @@ export default function BarberRegisterForm() {
       }
     } catch (error) {
       const code = error instanceof Error ? error.message : "";
-      setNotice(code === "PROFILE_UPDATE"
-        ? "Das Inhaberprofil konnte nicht eingerichtet werden. Es wurde kein Shop-Antrag angelegt."
-        : code === "SHOP_CREATE"
-          ? "Der Shop-Antrag konnte nicht gespeichert werden. Bitte melde dich an und versuche es erneut."
-          : code === "BARBER_PROFILE_CREATE"
-            ? "Der Shop-Antrag wurde gespeichert, aber das Barber-Profil konnte nicht angelegt werden. Bitte kontaktiere den Support, bevor du erneut registrierst."
-            : "Die Anmeldung ist abgelaufen. Bitte melde dich erneut an und versuche es noch einmal.");
+      setNotice(code === "SHOP_CREATE"
+        ? "Der Shop-Antrag konnte nicht gespeichert werden. Bitte melde dich an und versuche es erneut."
+        : code === "BARBER_PROFILE_CREATE"
+          ? "Der Shop-Antrag wurde gespeichert, aber das Barber-Profil konnte nicht angelegt werden. Bitte kontaktiere den Support, bevor du erneut registrierst."
+          : "Die Anmeldung ist abgelaufen. Bitte melde dich erneut an und versuche es noch einmal.");
     } finally {
       setLoading(false);
     }
