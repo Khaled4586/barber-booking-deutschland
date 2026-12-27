@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Registration = {
@@ -19,8 +19,6 @@ const empty: Registration = {
 
 export default function BarberRegisterForm() {
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
-  const router = useRouter();
-  const search = useSearchParams();
   const [form, setForm] = useState<Registration>(empty);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
