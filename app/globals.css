@@ -178,3 +178,6 @@ h2 { font-size: clamp(38px, 5vw, 60px); line-height: 1.08; margin: 17px 0; }
   .admin-grid { grid-template-columns: 1fr; }
   .admin-card { padding: 18px; }
 }
+
+.auth-mode-toggle { padding: 0; border: 0; background: transparent; color: var(--gold-light); font: inherit; text-decoration: underline; cursor: pointer; }
+.auth-mode-toggle:focus-visible { outline: 1px solid var(--gold); outline-offset: 4px; }
