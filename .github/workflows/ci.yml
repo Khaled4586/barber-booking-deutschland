@@ -5,11 +5,13 @@ on:
     branches:
       - main
       - build/mvp-foundation
+      - fix/appointments-customer-flow
   push:
     branches:
       - main
       - build/mvp-foundation
       - fix/appointments-customer-flow
+      - fix/atomic-shop-registration
 
 permissions:
   contents: read
