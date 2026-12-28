@@ -123,7 +123,7 @@ export default function BarberRegisterForm() {
         }
         if (data.session && data.user) {
           setAuthenticated(true);
-          await createShop(data.user.id);
+          await createShop();
         } else {
           setNotice("Fast geschafft: Bitte bestätige deine E-Mail über den zugesandten Link. Danach wirst du zur Shop-Registrierung zurückgeleitet, um den Antrag abzuschließen.");
         }
