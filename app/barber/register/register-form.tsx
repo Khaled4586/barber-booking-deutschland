@@ -60,32 +60,28 @@ export default function BarberRegisterForm() {
     setForm(current => ({ ...current, [field]: value }));
   }
 
-  async function createShop(userId: string) {
+  async function createShop() {
     if (!supabase) throw new Error("SUPABASE_MISSING");
-    const { data: shop, error: shopError } = await supabase.from("shops").insert({
-      name: form.shop_name.trim(),
-      address: form.address.trim() + ", " + form.country.trim(),
-      city: form.city.trim(),
-      phone: form.phone.trim(),
-      owner_user_id: userId,
-      approval_status: "pending"
-    }).select("id").single();
-    if (shopError || !shop) throw new Error("SHOP_CREATE");
-
-    const { error: barberError } = await supabase.from("barbers").insert({
-      name: form.owner_name.trim(),
-      shop_name: form.shop_name.trim(),
-      city: form.city.trim(),
-      address: form.address.trim() + ", " + form.country.trim(),
-      phone: form.phone.trim(),
-      description: "Shop-Antrag eingereicht. Freigabe durch die Plattform ausstehend.",
-      owner_user_id: userId,
-      shop_id: shop.id,
-      is_active: false
+    const { error } = await supabase.rpc("submit_shop_application", {
+      p_owner_name: form.owner_name.trim(),
+      p_shop_name: form.shop_name.trim(),
+      p_city: form.city.trim(),
+      p_address: form.address.trim() + ", " + form.country.trim(),
+      p_phone: form.phone.trim()
     });
-    if (barberError) throw new Error("BARBER_PROFILE_CREATE");
+
+    if (error) {
+      if (error.code === "23505" || error.message.includes("shop_application_exists")) {
+        setExistingApplication(true);
+        setNotice("Für dieses Konto besteht bereits ein Shop-Antrag. Der Shop bleibt bis zur Prüfung unveröffentlicht.");
+        return;
+      }
+      if (error.code === "28000") throw new Error("SESSION");
+      throw new Error("SHOP_CREATE");
+    }
+
     setExistingApplication(true);
-    setNotice("Dein Konto und der Shop-Antrag wurden erstellt. Der Shop ist noch nicht öffentlich sichtbar und wartet auf die Prüfung durch das Plattformteam.");
+    setNotice("Dein Konto und der Shop-Antrag wurden gemeinsam gespeichert. Der Shop ist noch nicht öffentlich sichtbar und wartet auf die Prüfung durch das Plattformteam.");
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -100,7 +96,7 @@ export default function BarberRegisterForm() {
       if (authenticated) {
         const { data, error } = await supabase.auth.getUser();
         if (error || !data.user) throw new Error("SESSION");
-        await createShop(data.user.id);
+        await createShop();
       } else {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
