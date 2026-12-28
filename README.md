@@ -13,7 +13,7 @@ Responsive German-first barber booking web app foundation (Next.js App Router, T
 
 ## Database migrations
 
-The SQL migrations in `supabase/migrations/` must be applied in version order. The shop-registration RPC is intentionally implemented as a `SECURITY DEFINER` function in the non-exposed `private` schema, with a `SECURITY INVOKER` public RPC wrapper and execution restricted to authenticated users.
+The SQL files in `supabase/migrations/` record the three shop-registration changes applied to the existing Barber Booking Supabase schema. They are not a complete fresh-project bootstrap: the earlier marketplace, RLS, and admin migrations must already be present. The shop-registration RPC is implemented as a `SECURITY DEFINER` function in the non-exposed `private` schema, with a `SECURITY INVOKER` public wrapper and execution restricted to authenticated users.
 
 ## Local setup
 1. Install Node.js 20.9 or newer.
