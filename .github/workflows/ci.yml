@@ -5,11 +5,13 @@ on:
     branches:
       - main
       - build/mvp-foundation
+      - fix/appointments-customer-flow
   push:
     branches:
       - main
       - build/mvp-foundation
       - fix/appointments-customer-flow
+      - fix/atomic-shop-registration
 
 permissions:
   contents: read
@@ -33,6 +35,8 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Dependency security audit
+        run: npm audit
       - name: Type-check
         run: npm run typecheck
 
