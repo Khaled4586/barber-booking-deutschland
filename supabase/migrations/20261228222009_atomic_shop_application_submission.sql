@@ -1,4 +1,4 @@
-create or replace function public.submit_shop_application(
+create or replace function private.submit_shop_application(
   p_owner_name text,
   p_shop_name text,
   p_city text,
@@ -56,6 +56,28 @@ begin
 
   return v_shop_id;
 end;
+$function$;
+
+revoke all on function private.submit_shop_application(text, text, text, text, text) from public;
+revoke all on function private.submit_shop_application(text, text, text, text, text) from anon;
+grant usage on schema private to authenticated;
+grant execute on function private.submit_shop_application(text, text, text, text, text) to authenticated;
+
+create or replace function public.submit_shop_application(
+  p_owner_name text,
+  p_shop_name text,
+  p_city text,
+  p_address text,
+  p_phone text
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select private.submit_shop_application(
+    p_owner_name, p_shop_name, p_city, p_address, p_phone
+  );
 $function$;
 
 revoke all on function public.submit_shop_application(text, text, text, text, text) from public;
