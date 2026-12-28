@@ -4,11 +4,16 @@ Responsive German-first barber booking web app foundation (Next.js App Router, T
 
 ## Implemented
 - Responsive black-and-gold landing page.
-- Booking request page connected to existing `barbers`, `services`, and `bookings` tables.
+- Booking request page connected to the primary `appointments` table and authenticated customer profiles.
+- Barber shop applications are created atomically through a restricted database RPC; failed submissions cannot leave an orphan shop record.
 - Requests are inserted with `pending` status; the interface does not claim that a time slot is confirmed.
 - Supabase browser client configured with public environment variables.
 - PWA manifest.
 - Legal information page placeholders (must be completed before public launch).
+
+## Database migrations
+
+The SQL migrations in `supabase/migrations/` must be applied in version order. The shop-registration RPC is intentionally implemented as a `SECURITY DEFINER` function in the non-exposed `private` schema, with a `SECURITY INVOKER` public RPC wrapper and execution restricted to authenticated users.
 
 ## Local setup
 1. Install Node.js 20.9 or newer.
