@@ -44,12 +44,60 @@ export default function BarberRegisterForm() {
         phone: String(metadata.phone ?? ""),
         country: String(metadata.country ?? "Deutschland")
       });
-      const { data: shop } = await supabase.from("shops").select("id,approval_status").eq("owner_user_id", data.user.id).limit(1).maybeSingle();
-      if (active && shop) {
+      const { data: shop, error: shopLookupError } = await supabase
+        .from("shops")
+        .select("id,approval_status")
+        .eq("owner_user_id", data.user.id)
+        .limit(1)
+        .maybeSingle();
+
+      if (!active) return;
+      if (shopLookupError) {
+        setNotice("Dein Shop-Antrag konnte nicht geprüft werden. Bitte lade die Seite erneut.");
+        return;
+      }
+
+      if (shop) {
         setExistingApplication(true);
         setNotice(shop.approval_status === "approved"
           ? "Dein Barbershop ist bereits freigegeben. Du kannst dich im Barber-Bereich anmelden."
           : "Dein Konto hat bereits einen Shop-Antrag. Der Antrag bleibt bis zur Prüfung unveröffentlicht.");
+        return;
+      }
+
+      // Supabase may require email confirmation before issuing a session.
+      // The confirmation link returns here with confirmed=1. Complete the
+      // pending shop application from the metadata captured at sign-up.
+      const confirmed = new URLSearchParams(window.location.search).get("confirmed") === "1";
+      if (confirmed) {
+        const ownerName = String(metadata.owner_name ?? metadata.full_name ?? "").trim();
+        const shopName = String(metadata.shop_name ?? "").trim();
+        const city = String(metadata.city ?? "").trim();
+        const address = String(metadata.address ?? "").trim();
+        const phone = String(metadata.phone ?? "").trim();
+        const country = String(metadata.country ?? "Deutschland").trim();
+
+        const { error: applicationError } = await supabase.rpc("submit_shop_application", {
+          p_owner_name: ownerName,
+          p_shop_name: shopName,
+          p_city: city,
+          p_address: address + ", " + country,
+          p_phone: phone
+        });
+
+        if (!active) return;
+        if (applicationError) {
+          if (applicationError.code === "23505" || applicationError.message.includes("shop_application_exists")) {
+            setExistingApplication(true);
+            setNotice("Für dieses Konto besteht bereits ein Shop-Antrag. Der Shop bleibt bis zur Prüfung unveröffentlicht.");
+          } else {
+            setNotice("Deine E-Mail wurde bestätigt, aber der Shop-Antrag konnte noch nicht gespeichert werden. Bitte versuche es erneut.");
+          }
+          return;
+        }
+
+        setExistingApplication(true);
+        setNotice("Deine E-Mail wurde bestätigt und dein Shop-Antrag wurde gespeichert. Der Shop wartet jetzt auf die Prüfung durch das Plattformteam.");
       }
     }
     void restore();
