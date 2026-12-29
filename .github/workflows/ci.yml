@@ -12,6 +12,7 @@ on:
       - build/mvp-foundation
       - fix/appointments-customer-flow
       - fix/atomic-shop-registration
+      - fix/prelaunch-audit
 
 permissions:
   contents: read
