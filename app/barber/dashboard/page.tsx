@@ -5,13 +5,11 @@ import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Barber = { id: string; name: string; shop_name: string; city: string };
-type Booking = {
+type Appointment = {
   id: string;
-  customer_name: string;
-  customer_phone: string;
-  booking_date: string;
-  booking_time: string;
+  appointment_time: string;
   status: "pending" | "confirmed" | "cancelled" | "completed";
+  customers: { name: string; phone: string | null } | null;
   services: { name: string; duration_minutes: number; price: number } | null;
 };
 
@@ -26,25 +24,24 @@ export default function BarberDashboardPage() {
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
   const router = useRouter();
   const [barber, setBarber] = useState<Barber | null>(null);
-  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [bookings, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
   const [notice, setNotice] = useState("");
 
-  const loadBookings = useCallback(async (barberId: string) => {
+  const loadAppointments = useCallback(async (barberId: string) => {
     if (!supabase) return;
     const { data, error } = await supabase
-      .from("bookings")
-      .select("id,customer_name,customer_phone,booking_date,booking_time,status,services(name,duration_minutes,price)")
+       .from("appointments")
+      .select("id,appointment_time,status,customers(name,phone),services(name,duration_minutes,price)")
       .eq("barber_id", barberId)
-      .order("booking_date", { ascending: true })
-      .order("booking_time", { ascending: true });
+      .order("appointment_time", { ascending: true });
 
     if (error) {
       setNotice("Die Terminanfragen konnten nicht geladen werden. Bitte versuche es erneut.");
       return;
     }
-    setBookings((data ?? []) as unknown as Booking[]);
+    setAppointments((data ?? []) as unknown as Appointment[]);
     setNotice("");
   }, [supabase]);
 
@@ -71,24 +68,24 @@ export default function BarberDashboardPage() {
         .maybeSingle();
       if (!active) return;
       if (barberError || !barberData) {
-        setNotice("Dein Konto ist noch keinem Barbershop zugeordnet. Bitte kontaktiere das Plattformteam zur Freischaltung.");
+        setNotice("Dein Konto ist noch keinem Barbershop zugeordnet. Du kannst hier einen neuen Shop-Antrag einreichen.");
         setLoading(false);
         return;
       }
       setBarber(barberData as Barber);
-      await loadBookings(barberData.id);
+      await loadAppointments(barberData.id);
       if (active) setLoading(false);
     }
     void initialise();
     return () => { active = false; };
-  }, [supabase, router, loadBookings]);
+  }, [supabase, router, loadAppointments]);
 
-  async function updateStatus(booking: Booking, status: Booking["status"]) {
+  async function updateStatus(booking: Appointment, status: Appointment["status"]) {
     if (!supabase || !barber || busyId) return;
     setBusyId(booking.id);
     setNotice("");
     const { error } = await supabase
-      .from("bookings")
+       .from("appointments")
       .update({ status })
       .eq("id", booking.id)
       .eq("barber_id", barber.id);
@@ -97,7 +94,7 @@ export default function BarberDashboardPage() {
       setNotice("Der Status konnte nicht geändert werden. Bitte aktualisiere die Seite und versuche es erneut.");
       return;
     }
-    await loadBookings(barber.id);
+    await loadAppointments(barber.id);
   }
 
   async function signOut() {
@@ -137,7 +134,7 @@ export default function BarberDashboardPage() {
             {notice && <p className="form-notice error" role="alert">{notice}</p>}
             <div className="dashboard-list-heading">
               <div><p className="eyebrow">TERMINÜBERSICHT</p><h2>Terminanfragen</h2></div>
-              <button className="button button-outline" onClick={() => loadBookings(barber.id)}>Aktualisieren ↻</button>
+              <button className="button button-outline" onClick={() => loadAppointments(barber.id)}>Aktualisieren ↻</button>
             </div>
             {bookings.length === 0 ? (
               <p className="dashboard-empty">Noch keine Terminanfragen vorhanden.</p>
@@ -148,16 +145,16 @@ export default function BarberDashboardPage() {
                     <div className="booking-card-main">
                       <div>
                         <span className={`status-pill status-${booking.status}`}>{statusLabel(booking.status)}</span>
-                        <h3>{booking.customer_name}</h3>
+                        <h3>{booking.customers?.name ?? "Kunde"}</h3>
                         <p>{booking.services?.name ?? "Service"} · {booking.services?.duration_minutes ?? "–"} Min.</p>
                       </div>
                       <div className="booking-date">
-                        <strong>{dateFormatter.format(new Date(`${booking.booking_date}T12:00:00+01:00`))}</strong>
-                        <span>{booking.booking_time.slice(0, 5)} Uhr</span>
+                        <strong>{dateFormatter.format(new Date(`${booking.appointment_time}`))}</strong>
+                        <span>{new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }).format(new Date(booking.appointment_time))} Uhr</span>
                       </div>
                     </div>
                     <div className="booking-card-footer">
-                      <a href={`tel:${booking.customer_phone}`}>{booking.customer_phone}</a>
+                      <a href={`tel:${booking.customers?.phone ?? ""}`}>{booking.customers?.phone ?? ""}</a>
                       <div className="booking-actions">
                         {booking.status === "pending" && (
                           <>
@@ -176,15 +173,15 @@ export default function BarberDashboardPage() {
             )}
           </>
         ) : (
-          <p className="form-notice">{notice || "Kein Barbershop-Konto zugeordnet."}</p>
+          <><p className="form-notice">{notice || "Kein Barbershop-Konto zugeordnet."}</p><p><a className="text-link" href="/barber/register">Barbershop registrieren →</a></p></>
         )}
       </section>
     </main>
   );
 }
 
-function statusLabel(status: Booking["status"]) {
-  const labels: Record<Booking["status"], string> = {
+function statusLabel(status: Appointment["status"]) {
+  const labels: Record<Appointment["status"], string> = {
     pending: "Offen",
     confirmed: "Bestätigt",
     cancelled: "Abgelehnt",
