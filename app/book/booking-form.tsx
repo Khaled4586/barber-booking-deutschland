@@ -18,25 +18,47 @@ const berlinDateTime = () => {
 
 const berlinToday = () => berlinDateTime().slice(0, 10);
 
-// Convert a wall-clock time in Europe/Berlin to an unambiguous UTC instant,
-// including the daylight-saving offset on the selected date.
+// Resolve a Berlin wall-clock time without silently shifting DST gaps or
+// choosing one of the two repeated times during the autumn clock change.
 function berlinDateToIso(date: string, time: string): string {
   const [year, month, day] = date.split("-").map(Number);
   const [hour, minute] = time.split(":").map(Number);
   const desired = Date.UTC(year, month - 1, day, hour, minute);
-  let candidate = desired;
-  for (let i = 0; i < 3; i++) {
-    const parts = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit",
-      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
-    }).formatToParts(new Date(candidate));
+  const formatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  });
+  const candidates = new Set<number>();
+
+  // Berlin's UTC offset is either +01:00 or +02:00. Sample both sides of
+  // the target date, derive each observed offset, then verify the round trip.
+  for (let hours = -36; hours <= 36; hours += 6) {
+    const sample = desired + hours * 60 * 60 * 1000;
+    const parts = formatter.formatToParts(new Date(sample));
     const value = (type: string) => Number(parts.find(part => part.type === type)?.value ?? 0);
-    const represented = Date.UTC(value("year"), value("month") - 1, value("day"), value("hour"), value("minute"));
-    const difference = desired - represented;
-    if (difference === 0) break;
-    candidate += difference;
+    const represented = Date.UTC(
+      value("year"), value("month") - 1, value("day"), value("hour"), value("minute")
+    );
+    const offset = represented - sample;
+    const candidate = desired - offset;
+    const check = formatter.formatToParts(new Date(candidate));
+    const actual = (type: string) => check.find(part => part.type === type)?.value ?? "";
+    if (
+      actual("year") === String(year).padStart(4, "0") &&
+      actual("month") === String(month).padStart(2, "0") &&
+      actual("day") === String(day).padStart(2, "0") &&
+      actual("hour") === String(hour).padStart(2, "0") &&
+      actual("minute") === String(minute).padStart(2, "0")
+    ) candidates.add(candidate);
   }
-  return new Date(candidate).toISOString();
+
+  if (candidates.size === 0) {
+    throw new Error("BERLIN_DST_GAP");
+  }
+  if (candidates.size > 1) {
+    throw new Error("BERLIN_DST_AMBIGUOUS");
+  }
+  return new Date([...candidates][0]).toISOString();
 }
 
 export default function BookingForm() {
@@ -87,6 +109,17 @@ export default function BookingForm() {
       return;
     }
 
+    let appointmentTime: string;
+    try {
+      appointmentTime = berlinDateToIso(date, time);
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      setNotice(code === "BERLIN_DST_GAP"
+        ? "Diese Uhrzeit existiert wegen der Zeitumstellung in Deutschland nicht. Bitte wähle eine andere Uhrzeit."
+        : "Diese Uhrzeit kommt wegen der Zeitumstellung zweimal vor. Bitte wähle eine andere Uhrzeit.");
+      return;
+    }
+
     setLoading(true);
     try {
       const { data: authData, error: authError } = await supabase.auth.getUser();
@@ -128,7 +161,7 @@ export default function BookingForm() {
         customer_id: customerId,
         barber_id: barberId,
         service_id: serviceId,
-        appointment_time: berlinDateToIso(date, time),
+        appointment_time: appointmentTime,
         status: "pending"
       });
 
