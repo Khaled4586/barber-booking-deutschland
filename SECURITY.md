@@ -1,42 +1,56 @@
-Security Policy – Barber Booking Deutschland
+# Security Policy – Barber Booking Deutschland
 
-Supported Versions
+## Supported Versions
 
-Security updates are provided for the latest version available on the default branch ("main").
+Security fixes are developed for the latest code on the default branch (`main`). Older releases and deployments may not receive security fixes. Users should upgrade to the latest supported release once a fix is available.
 
-Older versions may not receive security updates.
+## Reporting a Vulnerability
 
-Reporting a Vulnerability
+Please report suspected security vulnerabilities privately. **Do not** publish exploit details, personal data, credentials, tokens, or proof-of-concept code in public GitHub Issues, Pull Requests, or discussions.
 
-If you discover a security vulnerability, please report it responsibly.
+Use GitHub's **Private vulnerability reporting** feature from the repository's **Security** tab. If that feature is not enabled, contact the repository maintainer privately through GitHub before sharing technical details. Do not include real customer data in a report.
 
-Do not publish vulnerability details in public GitHub Issues or Pull Requests.
+A useful report includes:
+- A concise description and potential impact.
+- The affected page, endpoint, component, or version.
+- Reproduction steps using a test account and non-production data.
+- Any suggested mitigation, if known.
 
-Please use GitHub's private vulnerability reporting feature through the repository Security tab, if available.
+Please do not access, alter, download, or disclose data belonging to other users. Stop testing if you encounter real personal data or affect service availability.
 
-Security Response
+## Triage and Response
 
-Every report will be reviewed.
+Reports will be reviewed on a best-effort basis. The following are **target response goals, not guarantees**:
 
-The project maintainer will assess the severity, investigate the issue, and determine appropriate corrective actions.
+- Initial acknowledgement: within 3 business days.
+- Initial severity assessment and triage: within 7 business days.
+- Status update: at least every 14 days while the issue remains active.
 
-No fixed response or resolution time is guaranteed.
+Fix timing depends on severity, reproducibility, technical complexity, and deployment risk. The maintainer may request reasonable clarification and will coordinate disclosure with the reporter.
 
-Security Priorities
+## Severity Guidance
 
-Barber Booking Deutschland prioritizes:
+- **Critical:** A remotely exploitable issue likely to cause widespread compromise, authentication bypass, or exposure of highly sensitive data.
+- **High:** Significant unauthorized access, privilege escalation, or material exposure or alteration of customer, barber, or booking data.
+- **Medium:** Exploitation requires meaningful conditions or has limited impact, but still affects confidentiality, integrity, or availability.
+- **Low:** Limited security impact or hardening issue with no demonstrated material compromise.
 
-- Protection of customer and barber personal information.
-- Secure authentication and authorization.
-- Protection against unauthorized access.
-- Prevention of booking manipulation and double-booking.
-- Database security and Row Level Security (RLS).
-- Protection against SQL injection, XSS, CSRF and other common vulnerabilities.
-- Secure handling of sessions and access tokens.
-- Responsible disclosure and security updates.
+Severity is assessed using the actual impact and exploitability, not the label supplied in a report.
 
-Responsible Disclosure
+## Security Areas
 
-Please allow the maintainer reasonable time to investigate and fix reported vulnerabilities before public disclosure.
+The project security review covers, among other areas:
+- Customer, barber, and shop-owner personal information.
+- Authentication, authorization, account recovery, sessions, and access tokens.
+- Shop and role isolation; database permissions and Row Level Security (RLS).
+- Booking integrity, authorization, and prevention of double-booking.
+- Input validation and common web risks such as SQL injection, XSS, and CSRF.
+- Secrets management, dependency vulnerabilities, logging, and incident response.
+
+This list describes review priorities. It does not claim that every listed control is already implemented or independently verified.
+
+## Coordinated Disclosure
+
+Please allow the maintainer a reasonable opportunity to investigate, prepare a fix, and notify affected users where appropriate before public disclosure. We will work with reporters in good faith toward a coordinated disclosure date.
 
 Thank you for helping protect Barber Booking Deutschland.
